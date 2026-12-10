@@ -320,7 +320,7 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
         private var mGLSurfaceViewWeakRef: WeakReference<GLSurfaceView>
         private val GLThreadManager = Any()
         private var mEGLHelper: EGLHelper
-        private lateinit var mRenderer: Renderer
+        private var mRenderer: Renderer
 
 
         private class EGLHelper {
