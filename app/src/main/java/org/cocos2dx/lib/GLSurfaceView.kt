@@ -123,13 +123,13 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
             mExited = false
         }
 
-        override public fun doFrame(frameTimeInNanos: Long) {
+        override fun doFrame(frameTimeInNanos: Long) {
             mHandler.sendEmptyMessage(DRAW_FRAME)
         }
 
-        public fun drawFrame() {
-            if (!mHasSurface || mPaused || mExited) {
-                mChoreographer.postFrameCallback(this)
+        fun drawFrame() {
+            if (!mHasSurface || mExited) {
+                // mChoreographer.postFrameCallback(this)
                 return
             }             
             
@@ -155,7 +155,7 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
             }                
         }
 
-        public fun surfaceCreated() {
+        fun surfaceCreated() {
             synchronized (GLThreadManager) {
                 if (!mHasSurface && mHandler.post {
                     synchronized (GLThreadManager) {
@@ -179,7 +179,7 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
             }
         }
 
-        public fun surfaceDestroyed() {
+        fun surfaceDestroyed() {
             synchronized(GLThreadManager) {
                 if (mHasSurface && mHandler.post {
                     synchronized(GLThreadManager) {
@@ -201,7 +201,7 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
             }
         }
 
-        public fun onPause() {
+        fun onPause() {
             synchronized(GLThreadManager) {
                 if (!mPaused) {
                     mHandler.post {
@@ -222,7 +222,7 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
             }
         }
 
-        public fun onResume() {
+        fun onResume() {
             synchronized(GLThreadManager) {
                 if (mPaused) {
                     mHandler.post {
@@ -236,7 +236,7 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
             }
         }
 
-        public fun onWindowResize() {
+        fun onWindowResize() {
             synchronized(GLThreadManager) {
                 mHandler.post {
                     synchronized(GLThreadManager) {
@@ -256,11 +256,11 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
             }
         }
 
-        public fun queueEvent(r: Runnable) {
+        fun queueEvent(r: Runnable) {
             mHandler.post(r)
         }
 
-        public fun exit() {
+        fun exit() {
             synchronized(GLThreadManager) {    
                 if (!mExited && mHandler.post {
                     synchronized(GLThreadManager) {
@@ -317,10 +317,10 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
         
         private lateinit var mChoreographer: Choreographer
         private lateinit var mHandler: Handler
-        private lateinit var mGLSurfaceViewWeakRef: WeakReference<GLSurfaceView>
+        private var mGLSurfaceViewWeakRef: WeakReference<GLSurfaceView>
         private val GLThreadManager = Any()
-        private lateinit var mEGLHelper: EGLHelper
-        private lateinit var mRenderer: Renderer
+        private var mEGLHelper: EGLHelper
+        private var mRenderer: Renderer
 
 
         private class EGLHelper {
@@ -391,7 +391,7 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
                 EGL14.eglTerminate(mEGLDisplay);
             }
 
-            lateinit var mGLSurfaceViewWeakRef: WeakReference<GLSurfaceView>
+            var mGLSurfaceViewWeakRef: WeakReference<GLSurfaceView>
             lateinit var mEGLDisplay: EGLDisplay
             lateinit var mEGLSurface: EGLSurface
             lateinit var mEGLConfig: EGLConfig
