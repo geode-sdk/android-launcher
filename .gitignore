@@ -11,3 +11,4 @@ local.properties
 app/release/
 .vscode/
 .kotlin/
+*.txt
