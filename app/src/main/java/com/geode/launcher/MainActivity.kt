@@ -22,7 +22,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -68,11 +68,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -84,6 +90,7 @@ import com.geode.launcher.ui.theme.LocalTheme
 import com.geode.launcher.ui.theme.Theme
 import com.geode.launcher.ui.theme.Theme.DARK
 import com.geode.launcher.ui.theme.Theme.LIGHT
+import com.geode.launcher.ui.theme.Typography
 import com.geode.launcher.ui.theme.launcherTitleStyle
 import com.geode.launcher.ui.theme.sapphireTitleStyle
 import com.geode.launcher.updater.ReleaseManager
@@ -96,6 +103,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.net.ConnectException
 import java.net.UnknownHostException
+import androidx.core.text.htmlEncode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -370,7 +378,6 @@ fun RetryButtonContents(reason: LaunchViewModel.LaunchCancelReason) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LaunchProgressCard(
     uiState: LaunchViewModel.LaunchUIState,
@@ -596,6 +603,17 @@ fun SapphireLogoAnimatedPreview() {
     }
 }
 
+private fun DrawScope.drawGradientOverlay(brush: Brush, gradientShift: Offset) {
+    translate(left = gradientShift.x, top = gradientShift.y) {
+        drawRect(
+            brush = brush,
+            topLeft = -gradientShift,
+            size = size,
+            blendMode = BlendMode.SrcIn
+        )
+    }
+}
+
 @Composable
 fun AnimatedLogo(modifier: Modifier = Modifier, spec: AnimatedIconSpec) {
     val theme = LocalTheme.current
@@ -607,7 +625,7 @@ fun AnimatedLogo(modifier: Modifier = Modifier, spec: AnimatedIconSpec) {
     val outerColorPalette = colorPalette.outerColors
 
     val infiniteTransition = rememberInfiniteTransition(label = "infinite transition")
-    val offset by infiniteTransition.animateFloat(
+    val offset = infiniteTransition.animateFloat(
         initialValue = -1.0f,
         targetValue = 1.0f,
         animationSpec = infiniteRepeatable(
@@ -617,19 +635,23 @@ fun AnimatedLogo(modifier: Modifier = Modifier, spec: AnimatedIconSpec) {
         label = "gradient offset"
     )
 
-    val innerBrush = Brush.linearGradient(
-        colorStops = innerColorPalette.toTypedArray(),
-        start = Offset(0.0f, 0.0f + (165.06f * offset)),
-        end = Offset(0.0f, 165.06f + (165.06f * offset)),
-        tileMode = TileMode.Mirror
-    )
+    val innerBrush = remember(innerColorPalette) {
+        Brush.linearGradient(
+            colorStops = innerColorPalette.toTypedArray(),
+            start = Offset.Zero,
+            end = Offset(0.0f, 165.06f),
+            tileMode = TileMode.Mirror
+        )
+    }
 
-    val outerBrush = Brush.linearGradient(
-        colorStops = outerColorPalette.toTypedArray(),
-        start = Offset(0.0f + (84.69f * offset), 0.0f + (165.06f * offset)),
-        end = Offset(84.69f + (84.69f * offset), 169.61f + (165.06f * offset)),
-        tileMode = TileMode.Mirror
-    )
+    val outerBrush = remember(outerColorPalette) {
+        Brush.linearGradient(
+            colorStops = outerColorPalette.toTypedArray(),
+            start = Offset.Zero,
+            end = Offset(84.69f, 169.61f),
+            tileMode = TileMode.Mirror
+        )
+    }
 
     Box(modifier = modifier) {
         Icon(
@@ -639,10 +661,7 @@ fun AnimatedLogo(modifier: Modifier = Modifier, spec: AnimatedIconSpec) {
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
-                    drawRect(
-                        brush = innerBrush,
-                        blendMode = BlendMode.SrcIn
-                    )
+                    drawGradientOverlay(innerBrush, Offset(0.0f, 165.06f * offset.value))
                 }
                 .size(64.dp, 64.dp)
         )
@@ -653,10 +672,7 @@ fun AnimatedLogo(modifier: Modifier = Modifier, spec: AnimatedIconSpec) {
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
-                    drawRect(
-                        brush = outerBrush,
-                        blendMode = BlendMode.SrcIn
-                    )
+                    drawGradientOverlay(outerBrush, Offset(84.69f * offset.value, 165.06f * offset.value))
                 }
                 .size(64.dp, 64.dp)
         )
@@ -710,6 +726,48 @@ fun GeodeLogo(modifier: Modifier = Modifier, shouldAnimate: Boolean = false, bas
 }
 
 @Composable
+fun GeodeUpdateNotFoundDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val packageManager = remember { context.packageManager }
+
+    val gdVersionString = remember { GamePackageUtils.getSupportedUnifiedVersion().htmlEncode() }
+    val currentVersionString = remember { GamePackageUtils.getUnifiedVersionName(packageManager).htmlEncode() }
+
+    AlertDialog(
+        icon = {
+            Icon(
+                painterResource(R.drawable.icon_error),
+                contentDescription = null
+            )
+        },
+        title = {
+            Text(stringResource(R.string.launcher_unsupported_version_title))
+        },
+        text = {
+            Text(
+                AnnotatedString.fromHtml(
+                    stringResource(
+                        R.string.launcher_game_update_required_no_geode,
+                        gdVersionString,
+                        currentVersionString,
+                    )
+                )
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+            }) {
+                Text(stringResource(R.string.message_box_accept))
+            }
+        },
+
+        onDismissRequest = { onDismiss() }
+    )
+
+}
+
+@Composable
 fun GeodeUpdateIndicator(snackbarHostState: SnackbarHostState, onRetry: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -720,22 +778,36 @@ fun GeodeUpdateIndicator(snackbarHostState: SnackbarHostState, onRetry: () -> Un
         return
     }
 
-    val message = when (releaseState.exception) {
-        is UnknownHostException, is ConnectException ->
-            stringResource(R.string.release_fetch_no_internet_short)
-        is ReleaseManager.UpdateException -> {
-            when (releaseState.exception.reason) {
-                ReleaseManager.UpdateException.Reason.EXTERNAL_FILE_IN_USE -> stringResource(
-                    R.string.release_fetch_external_in_use_short
-                )
-                ReleaseManager.UpdateException.Reason.HASH_VALIDATION_FAILED -> stringResource(
-                    R.string.release_fetch_hash_validation_failed_short
-                )
-                else -> stringResource(R.string.release_fetch_generic_short)
+    var showNotFoundDialog by remember { mutableStateOf(false) }
+
+    val message = remember(releaseState.exception) {
+        when (releaseState.exception) {
+            is UnknownHostException, is ConnectException ->
+                resources.getString(R.string.release_fetch_no_internet_short)
+            is ReleaseManager.UpdateException -> {
+                when (releaseState.exception.reason) {
+                    ReleaseManager.UpdateException.Reason.EXTERNAL_FILE_IN_USE -> resources.getString(
+                        R.string.release_fetch_external_in_use_short
+                    )
+                    ReleaseManager.UpdateException.Reason.HASH_VALIDATION_FAILED -> resources.getString(
+                        R.string.release_fetch_hash_validation_failed_short
+                    )
+                    ReleaseManager.UpdateException.Reason.NO_RELEASE_FOUND -> {
+                        showNotFoundDialog = true
+                        null
+                    }
+                    else -> resources.getString(R.string.release_fetch_generic_short)
+                }
             }
+            is CancellationException -> null
+            else -> resources.getString(R.string.release_fetch_generic_short)
         }
-        is CancellationException -> null
-        else -> stringResource(R.string.release_fetch_generic_short)
+    }
+
+    if (showNotFoundDialog) {
+        GeodeUpdateNotFoundDialog {
+            showNotFoundDialog = false
+        }
     }
 
     if (message == null) {

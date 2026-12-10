@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -41,7 +40,6 @@ import com.geode.launcher.R
 import com.geode.launcher.log.BaseDirectoryViewModel
 import com.geode.launcher.ui.theme.Typography
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrashLogsTopBar(
     onBackPressedDispatcher: OnBackPressedDispatcher?,
@@ -128,7 +126,7 @@ fun <T> CrashLogsListing(
         verticalArrangement = Arrangement.SpaceEvenly,
     ) {
         if (!isLoading && logLines.isEmpty()) {
-            item {
+            item(contentType = "empty") {
                 Text(
                     stringResource(noneAvailableId),
                     textAlign = TextAlign.Center,
@@ -142,7 +140,8 @@ fun <T> CrashLogsListing(
 
         itemsIndexed(
             logLines,
-            key = { index, line -> directoryViewModel.getItemKey(line) }
+            key = { _, line -> directoryViewModel.getItemKey(line) },
+            contentType = { _, _ -> "log" },
         ) { index, line ->
             val shape = RoundedCornerShape(
                 topStart = if (index == 0) 16.dp else 4.dp,
@@ -154,13 +153,12 @@ fun <T> CrashLogsListing(
             logCard(line, shape)
         }
 
-        item {
+        item(contentType = "spacer") {
             Spacer(Modifier.height(4.dp))
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> DirectoryListingScreen(
     onBackPressedDispatcher: OnBackPressedDispatcher?,

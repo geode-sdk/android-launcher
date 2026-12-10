@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -161,7 +160,6 @@ fun LogCard(logLine: LogLine, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ApplicationLogsScreen(
     onBackPressedDispatcher: OnBackPressedDispatcher?,
@@ -327,7 +325,7 @@ fun ApplicationLogsScreen(
             state = listState
         ) {
             if (!isLoading && logLines.isEmpty()) {
-                item {
+                item(contentType = "empty") {
                     Text(
                         stringResource(R.string.application_logs_no_logs),
                         textAlign = TextAlign.Center,
@@ -338,7 +336,8 @@ fun ApplicationLogsScreen(
             }
 
             items(
-                logLines
+                logLines,
+                contentType = { "log" },
             ) { line ->
                 LogCard(line)
                 HorizontalDivider()
