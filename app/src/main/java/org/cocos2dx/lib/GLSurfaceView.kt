@@ -128,8 +128,8 @@ open class GLSurfaceView : SurfaceView, SurfaceHolder.Callback2 {
         }
 
         public fun drawFrame() {
-            if (!mHasSurface || mPaused || mExited) {
-                mChoreographer.postFrameCallback(this)
+            if (!mHasSurface || mExited) {
+                // mChoreographer.postFrameCallback(this)
                 return
             }             
             
